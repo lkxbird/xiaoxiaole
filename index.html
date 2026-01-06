@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>趣味消消乐 - 闯关大冒险</title>
+    <!-- 引入 Noto Sans SC (思源黑体) - 商业免费 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --tile-font-scale: 1.0;
+            --tile-font-weight: bold;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            /* 修改：使用 Noto Sans SC */
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 5px;
+            overflow-x: hidden; 
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 5px;
+            animation: slideDown 0.5s ease-out;
+            position: relative;
+        }
+
+        h1 {
+            color: white;
+            font-size: 1.8em;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 5px;
+            font-weight: 900; /* 标题加粗 */
+        }
+
+        .game-info {
+            background: rgba(255,255,255,0.95);
+            padding: 8px 12px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .left-panel, .right-panel {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .level-badge {
+            display: none; /* 默认隐藏，闯关模式显示 */
+            background: #ff7675;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .timer-section {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .timer {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #e74c3c;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .timer-icon { animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .btn {
+            padding: 8px 16px;
+            font-size: 0.9em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            white-space: nowrap;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-secondary { background: white; color: #667eea; border: 2px solid #667eea; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.2); }
+        .btn:active { transform: translateY(0); }
+
+        /* Items Bar (闯关模式道具栏) */
+        .items-bar {
+            display: none; /* 默认隐藏 */
+            gap: 10px;
+            margin-top: 5px;
+            justify-content: center;
+            width: 100%;
+            padding-top: 5px;
+            border-top: 1px solid #eee;
+        }
+
+        .item-btn {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .item-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(100%);
+        }
+
+        .item-btn:not(:disabled):hover { transform: scale(1.1) rotate(5deg); background: #fffbe6; }
+        .item-btn:not(:disabled):active { transform: scale(0.95); }
+
+        .item-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            font-size: 0.6em;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid white;
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center; align-items: center;
+            backdrop-filter: blur(3px);
+        }
+
+        .settings-content {
+            background: white; 
+            padding: 15px 20px; 
+            border-radius: 15px;
+            width: 90%; max-width: 500px;
+            animation: bounceIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 90vh; overflow-y: auto;
+            /* 增加相对定位，以便放置关闭按钮 */
+            position: relative; 
+        }
+
+        /* 新增：关闭按钮样式 */
+        .close-settings-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.8em;
+            color: #bdc3c7;
+            background: none;
+            border: none;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            transition: color 0.2s;
+            z-index: 10;
+        }
+        .close-settings-btn:hover {
+            color: #e74c3c;
+        }
+
+        .settings-title { display: none; } 
+        
+        .settings-section-title { 
+            font-size: 0.95em; 
+            color: #7f8c8d; 
+            margin: 8px 0 4px 0;
+            font-weight: bold; 
+        }
+
+        .setting-option {
+            margin-bottom: 4px;
+            display: flex; align-items: center;
+            background: #f8f9fa; 
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .setting-option:hover { background: #eef2f7; }
+        .setting-option input[type="checkbox"], .setting-option input[type="radio"] { 
+            width: 16px; height: 16px; margin-right: 10px; accent-color: #667eea; cursor: pointer; 
+        }
+        .setting-label { font-size: 0.95em; color: #34495e; flex: 1; }
+        
+        .radio-group { display: flex; gap: 5px; }
+        .radio-group .setting-option { flex: 1; justify-content: center; padding: 6px; font-size: 0.9em; }
+
+        /* Custom File Upload Area - Compact */
+        .custom-file-area {
+            margin-top: 4px;
+            padding: 8px;
+            display: none; 
+            background: #fffcf5;
+            border: 1px dashed #ddd;
+            border-radius: 8px;
+        }
+        .custom-file-area.active { display: block; }
+        
+        .custom-editor {
+            width: 100%;
+            height: 100px; 
+            margin-top: 5px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-family: 'Noto Sans SC', monospace; /* 使用新字体 */
+            font-size: 0.85em;
+            resize: vertical;
+            white-space: pre;
+            overflow-y: scroll;
+        }
+
+        .editor-tools {
+            display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 0.8em;
+        }
+
+        .file-import-label {
+            cursor: pointer; color: #667eea; text-decoration: underline; font-weight: bold;
+        }
+
+        .file-status { font-weight: bold; font-size: 0.9em; text-align: right; }
+        
+        .sample-links-container {
+            display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; padding-top: 5px; border-top: 1px solid #eee;
+        }
+        .sample-link { 
+            color: #667eea; text-decoration: none; cursor: pointer; font-size: 0.8em; 
+            display: inline-block; padding: 2px 6px; background: #f0f3ff; border-radius: 4px; transition: background 0.2s;
+        }
+        .sample-link:hover { background: #e0e7ff; }
+
+        /* Compact Appearance Row */
+        .appearance-row {
+            display: flex;
+            align-items: center;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 5px 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .setting-range-compact {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-width: 120px;
+        }
+        .setting-range-compact label { font-size: 0.9em; color: #34495e; white-space: nowrap; }
+        .setting-range-compact input[type="range"] { flex: 1; accent-color: #667eea; cursor: pointer; height: 4px; }
+        .range-value { font-weight: bold; color: #667eea; min-width: 2em; text-align: right; font-size: 0.9em; }
+
+        .font-weight-toggles {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            border-left: 1px solid #ddd;
+            padding-left: 10px;
+        }
+        .font-weight-label {
+            display: flex;
+            align-items: center;
+            font-size: 0.85em;
+            color: #34495e;
+            cursor: pointer;
+        }
+        .font-weight-label input { margin-right: 4px; accent-color: #667eea; }
+
+        /* Stats & Board */
+        .stats-container {
+            display: flex; justify-content: space-around; gap: 8px; margin-bottom: 8px;
+        }
+
+        .player-stats {
+            flex: 1; background: rgba(255,255,255,0.95); padding: 12px 10px;
+            border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: center;
+        }
+
+        .player-stats.player1 { background: linear-gradient(135deg, rgba(240, 147, 251, 0.9), rgba(245, 87, 108, 0.9)); color: white; }
+        .player-stats.player2 { background: linear-gradient(135deg, rgba(79, 172, 254, 0.9), rgba(0, 242, 254, 0.9)); color: white; }
+        .player-stats.player3 { background: linear-gradient(135deg, rgba(255, 209, 148, 0.9), rgba(255, 126, 95, 0.9)); color: white; }
+
+        .stats-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 5px;
+        }
+
+        .player-name { font-size: 1.6em; font-weight: bold; white-space: nowrap; }
+        .player-score { font-size: 2.2em; font-weight: bold; }
+        .player-combo { font-size: 1em; color: #ffd700; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); font-weight: bold; margin-top: 5px;}
+        .target-score { font-size: 0.9em; color: #ffeb3b; background: rgba(0,0,0,0.2); padding: 2px 8px; border-radius: 10px; margin-left: 5px;}
+        .stats-details { display: flex; justify-content: space-around; font-size: 1.2em; }
+        .stat-item { text-align: center; }
+        .stat-value { font-weight: bold; font-size: 1.1em; }
+
+        main { display: flex; gap: 8px; width: 100%; flex: 1; padding-bottom: 8px; }
+
+        .player-area {
+            flex: 1; background: rgba(255,255,255,0.95); border-radius: 15px;
+            padding: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: flex; flex-direction: column;
+            overflow: hidden; position: relative; min-width: 0;
+        }
+
+        .game-board {
+            display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, 1fr);
+            gap: 8px; padding: 8px; background: #f1f2f6; border-radius: 15px;
+            flex: 1; height: 100%; min-height: 250px;
+        }
+
+        /* Tile Styles */
+        .tile {
+            background: white; border: 4px solid #ddd; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            
+            font-size: calc(clamp(1.8rem, 5vmin, 3.5rem) * var(--tile-font-scale));
+            font-weight: var(--tile-font-weight);
+            
+            cursor: pointer; transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+            position: relative; overflow: hidden; word-break: break-all; text-align: center; line-height: 1.1;
+            will-change: transform, opacity; backface-visibility: hidden;
+        }
+        
+        .tile.addsub100 {
+            font-size: calc(clamp(1.0rem, 3vmin, 2.0rem) * var(--tile-font-scale));
+        }
+
+        /* 为自定义长文本做适配 */
+        .tile.custom {
+            font-size: calc(clamp(1.0rem, 3vmin, 2.2rem) * var(--tile-font-scale));
+        }
+
+        .tile:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .tile:active { transform: scale(0.95); }
+        
+        .tile.selected {
+            border-color: #ff1744; background: linear-gradient(135deg, #ff1744, #ff6b6b);
+            color: white; transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 23, 68, 0.6); z-index: 10;
+        }
+
+        .tile.matched {
+            animation: matchRotate 0.6s ease forwards;
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white; border-color: #27ae60; pointer-events: none; opacity: 0; 
+        }
+
+        .tile.hint-highlight {
+            animation: pulseHint 1s infinite;
+            border-color: #f1c40f !important;
+            box-shadow: 0 0 15px #f1c40f !important;
+        }
+
+        body.mode-3 .tile {
+            font-size: calc(clamp(1.2rem, 3.5vmin, 2.5rem) * var(--tile-font-scale));
+        }
+        body.mode-3 .tile.addsub100 {
+            font-size: calc(clamp(0.8rem, 2.5vmin, 1.5rem) * var(--tile-font-scale));
+        }
+        body.mode-3 .tile.custom {
+            font-size: calc(clamp(0.8rem, 2.5vmin, 1.8rem) * var(--tile-font-scale));
+        }
+        body.mode-3 .player-name { font-size: 1.3em; }
+        body.mode-3 .player-score { font-size: 1.8em; }
+        body.mode-3 .stats-details { font-size: 1em; }
+        body.mode-3 .player-stats { padding: 15px 10px; }
+
+        @keyframes pulseHint {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes matchRotate {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .tile.wrong {
+            animation: shake 0.4s; background: #ff1744; color: white; border-color: #d32f2f;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-5deg); }
+            75% { transform: translateX(5px) rotate(5deg); }
+        }
+
+        .theme-mult .tile.question { background: linear-gradient(135deg, #ffeaa7, #fdcb6e); border-color: #f39c12; color: #2c3e50; }
+        .theme-mult .tile.answer { background: linear-gradient(135deg, #a29bfe, #6c5ce7); border-color: #6c5ce7; color: white; }
+        
+        .score-popup {
+            position: absolute; font-size: 2em; font-weight: 900; color: #2ecc71;
+            pointer-events: none; animation: floatUp 0.8s ease-out forwards; z-index: 100;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+            100% { transform: translateY(-50px) scale(1); opacity: 0; }
+        }
+
+        .game-over-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 1000;
+            justify-content: center; align-items: center;
+        }
+
+        .modal-content {
+            background: white; padding: 30px; border-radius: 20px; text-align: center;
+            max-width: 800px; width: 95%; animation: bounceIn 0.5s ease; max-height: 90vh; overflow-y: auto;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            60% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .winner-text {
+            font-size: 2.2em; font-weight: bold; margin-bottom: 20px;
+            background: linear-gradient(to right, #f12711, #f5af19);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .final-scores { display: flex; gap: 15px; margin: 20px 0; justify-content: center; flex-wrap: wrap; }
+        .final-score-item { flex: 1; min-width: 120px; padding: 15px; border-radius: 15px; color: white; }
+        .final-score-item.p1 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .final-score-item.p2 { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .final-score-item.p3 { background: linear-gradient(135deg, #f6d365, #fda085); }
+
+        @media (max-width: 900px) {
+             .tile { font-size: clamp(1.2rem, 4vmin, 2.5rem); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-container { overflow-x: auto; padding-bottom: 10px;}
+            .player-name { font-size: 1.2em; }
+            .player-score { font-size: 1.5em; }
+            .items-bar { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body class="theme-mult">
+    <header>
+        <h1>✨ 趣味消消乐 ✨</h1>
+        <div class="game-info">
+            <div class="left-panel">
+                 <div class="timer-section">
+                    <div class="timer">
+                        <span class="timer-icon">⏰</span>
+                        <span id="timeLeft">60</span>
+                    </div>
+                </div>
+                <div class="level-badge" id="levelBadge">第 1 关</div>
+            </div>
+           
+            <div class="right-panel control-buttons">
+                <button class="btn btn-secondary" id="settingsBtn">⚙️ 设置</button>
+                <button class="btn btn-primary" id="actionBtn">开始</button>
+            </div>
+
+            <!-- 道具栏 -->
+            <div class="items-bar" id="itemsBar">
+                <button class="item-btn" id="itemHint" title="提示一对 (H)">
+                    🔍 <div class="item-count" id="countHint">0</div>
+                </button>
+                <button class="item-btn" id="itemTime" title="加时15秒 (T)">
+                    ⏳ <div class="item-count" id="countTime">0</div>
+                </button>
+                <button class="item-btn" id="itemShuffle" title="重排 (S)">
+                    🔄 <div class="item-count" id="countShuffle">0</div>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="settings-content">
+            <!-- 新增关闭按钮 -->
+            <button class="close-settings-btn" id="closeSettingsBtn">&times;</button>
+
+            <!-- 移除标题行 -->
+            <!-- <div class="settings-title">游戏设置</div> -->
+            
+            <div class="settings-section-title" style="margin-top:0;">👥 玩家人数</div>
+            <div class="radio-group" id="playerCountGroup">
+                <label class="setting-option">
+                    <input type="radio" name="playerCount" value="1"> 单人
+                </label>
+                <label class="setting-option">
+                    <input type="radio" name="playerCount" value="2" checked> 双人
+                </label>
+                <label class="setting-option">
+                    <input type="radio" name="playerCount" value="3"> 三人
+                </label>
+            </div>
+
+            <div class="setting-option" id="adventureOption" style="display: none; background: #fff3cd; border: 1px solid #ffeeba; margin-top:4px;">
+                <label class="setting-label" style="font-weight: bold; color: #856404;">
+                    <input type="checkbox" id="optAdventure"> 开启闯关大冒险
+                </label>
+            </div>
+
+            <div class="settings-section-title">📚 题目类型</div>
+            
+            <!-- 自定义题库选项 -->
+            <div class="setting-option">
+                <label class="setting-label" style="color: #2c3e50; font-weight: bold;">
+                    <input type="checkbox" id="optCustom"> 📂 自定义题库 (编辑器)
+                </label>
+            </div>
+            <!-- 自定义题库的操作区域 -->
+            <div class="custom-file-area" id="customFileArea">
+                <div style="font-size:0.85em; margin-bottom:4px; font-weight:bold;">📝 在线编辑题库 (自动保存):</div>
+                
+                <div style="margin-bottom: 4px; font-size: 0.8em;">
+                    ✨ 快速填入: 
+                    <span class="sample-link" id="btnFillMult">一位数乘法</span>
+                    <span class="sample-link" id="btnFill10">10以内加减</span>
+                    <span class="sample-link" id="btnFill100">100以内加减</span>
+                </div>
+
+                <textarea id="customQuestionText" class="custom-editor" placeholder="在此输入题目，一行一题，例如：&#10;1+1=2&#10;苹果的英文=Apple"></textarea>
+                
+                <div class="editor-tools">
+                    <div>
+                        <label class="file-import-label">
+                            📥 导入
+                            <input type="file" id="fileInput" accept=".txt" style="display:none;" />
+                        </label>
+                        &nbsp;|&nbsp;
+                        <a class="sample-link" style="background:none; padding:0;" id="btnExport">📤 导出</a>
+                    </div>
+                    <div id="customFileStatus" class="file-status"></div>
+                </div>
+            </div>
+
+            <div id="standardOptions">
+                <div class="setting-option">
+                    <label class="setting-label">
+                        <input type="checkbox" id="optMult" checked> 一位数乘法 (如 3×4)
+                    </label>
+                </div>
+                <div class="setting-option">
+                    <label class="setting-label">
+                        <input type="checkbox" id="optAddSub10"> 10以内加减法 (如 3+5)
+                    </label>
+                </div>
+                <div class="setting-option">
+                    <label class="setting-label">
+                        <input type="checkbox" id="optAddSub100"> 100以内加减法 (如 25+13)
+                    </label>
+                </div>
+                <div class="setting-option">
+                    <label class="setting-label">
+                        <input type="checkbox" id="optAddSub100Simple"> 100以内加减法 (不进位/退位)
+                    </label>
+                </div>
+            </div>
+
+            <div class="settings-section-title">🎨 外观设置</div>
+            <div class="appearance-row">
+                <div class="setting-range-compact">
+                    <label>字体:</label>
+                    <input type="range" id="optFontScale" min="0.5" max="1.5" step="0.1" value="1.0">
+                    <span class="range-value" id="fontScaleVal">1.0x</span>
+                </div>
+                <div class="font-weight-toggles">
+                    <label class="font-weight-label">
+                        <input type="radio" name="optFontWeight" value="normal"> 标准
+                    </label>
+                    <label class="font-weight-label">
+                        <input type="radio" name="optFontWeight" value="bold" checked> 粗体
+                    </label>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 15px; color: #e74c3c; font-size: 0.85em; min-height: 1.2em;" id="settingsError"></div>
+            <div style="text-align: center; margin-top: 5px;">
+                <button class="btn btn-primary" id="saveSettingsBtn" style="width: 100%; padding: 10px;">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-container" id="statsContainer"></div>
+    <main id="gameContainer"></main>
+
+    <!-- Game Over Modal -->
+    <div class="game-over-modal" id="gameOverModal">
+        <div class="modal-content">
+            <div class="winner-text" id="winnerText">游戏结束！</div>
+            <div id="adventureSummary" style="display:none; margin-bottom: 20px; color: #555;"></div>
+            <div class="final-scores" id="finalScoresContainer"></div>
+            <div class="modal-buttons" style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-primary" id="nextLevelBtn" style="display:none;" onclick="game.nextLevel()">下一关</button>
+                <button class="btn btn-primary" id="nextGroupBtn" onclick="game.nextGroup()">下一组</button>
+                <button class="btn btn-secondary" onclick="game.closeResults()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AudioManager {
+            constructor() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.5;
+                this.masterGain.connect(this.ctx.destination);
+            }
+            resume() { if (this.ctx.state === 'suspended') this.ctx.resume().catch(console.error); }
+            playTone(freq, type, duration, startTime = 0, vol = 0.3) {
+                this.resume();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + startTime);
+                gain.gain.setValueAtTime(0, this.ctx.currentTime + startTime);
+                gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + startTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + startTime + duration);
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(this.ctx.currentTime + startTime);
+                osc.stop(this.ctx.currentTime + startTime + duration);
+            }
+            playClick() { this.playTone(400, 'sine', 0.1, 0, 0.2); }
+            playMatch() { this.playTone(1046.5, 'sine', 0.3, 0, 0.3); }
+            playCombo() { this.playTone(1046.5, 'sine', 0.4, 0, 0.3); this.playTone(1318.5, 'sine', 0.4, 0.1, 0.3); }
+            playWrong() { this.playTone(200, 'triangle', 0.3, 0, 0.4); }
+            playGameStart() { this.playTone(523.25, 'sine', 0.2, 0); this.playTone(659.25, 'sine', 0.2, 0.15); this.playTone(783.99, 'sine', 0.4, 0.3); }
+            playGameOver() { this.playTone(783.99, 'sine', 0.2, 0); this.playTone(659.25, 'sine', 0.2, 0.2); this.playTone(523.25, 'sine', 0.6, 0.4); }
+            playWin() { [0, 0.1, 0.2, 0.4].forEach((t, i) => { this.playTone(523.25 * (1 + i * 0.25), 'sine', 0.3, t); }); }
+            playPowerup() { this.playTone(1500, 'sine', 0.1, 0, 0.3); this.playTone(2000, 'sine', 0.2, 0.1, 0.3); }
+        }
+
+        class MatchGame {
+            constructor() {
+                this.audio = new AudioManager();
+                this.config = {
+                    duration: 60,
+                    types: ['mult'],
+                    playerCount: 2,
+                    isAdventure: false,
+                    useCustomBank: false
+                };
+                this.state = {
+                    active: false,
+                    timeLeft: 60,
+                    timerId: null,
+                    startStudentIndex: 1,
+                    questionBank: [],
+                    questionDeck: [],
+                    usedQuestions: new Set(),
+                    customQuestions: [],
+                    players: {},
+                    adventure: {
+                        level: 1,
+                        items: { hint: 0, time: 0, shuffle: 0 },
+                        targetScore: 0
+                    }
+                };
+                
+                this.levelConfig = {
+                    1: { target: 100, time: 60, diffMod: 1, items: { hint: 1, time: 0, shuffle: 0 } },
+                    2: { target: 180, time: 60, diffMod: 1.2, items: { hint: 1, time: 1, shuffle: 0 } },
+                    3: { target: 280, time: 55, diffMod: 1.5, items: { hint: 2, time: 1, shuffle: 1 } },
+                    4: { target: 380, time: 50, diffMod: 1.8, items: { hint: 2, time: 2, shuffle: 1 } },
+                    5: { target: 500, time: 45, diffMod: 2.0, items: { hint: 3, time: 2, shuffle: 2 } }
+                };
+
+                this.dom = {
+                    timeLeft: document.getElementById('timeLeft'),
+                    startBtn: document.getElementById('actionBtn'),
+                    settingsBtn: document.getElementById('settingsBtn'),
+                    settingsModal: document.getElementById('settingsModal'),
+                    saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+                    gameOverModal: document.getElementById('gameOverModal'),
+                    body: document.body,
+                    statsContainer: document.getElementById('statsContainer'),
+                    gameContainer: document.getElementById('gameContainer'),
+                    finalScoresContainer: document.getElementById('finalScoresContainer'),
+                    adventureOption: document.getElementById('adventureOption'),
+                    levelBadge: document.getElementById('levelBadge'),
+                    itemsBar: document.getElementById('itemsBar'),
+                    winnerText: document.getElementById('winnerText'),
+                    nextLevelBtn: document.getElementById('nextLevelBtn'),
+                    nextGroupBtn: document.getElementById('nextGroupBtn'),
+                    adventureSummary: document.getElementById('adventureSummary'),
+                    optCustom: document.getElementById('optCustom'),
+                    customFileArea: document.getElementById('customFileArea'),
+                    customQuestionText: document.getElementById('customQuestionText'),
+                    fileInput: document.getElementById('fileInput'),
+                    customFileStatus: document.getElementById('customFileStatus'),
+                    standardOptions: document.getElementById('standardOptions')
+                };
+
+                // Load saved custom questions
+                const savedCustom = localStorage.getItem('mathMatch_customQuestions');
+                if (savedCustom) {
+                    this.dom.customQuestionText.value = savedCustom;
+                    // Pre-parse to show count
+                    this.parseCustomText(savedCustom, false);
+                }
+
+                this.loadSettings();
+                this.renderLayout();
+                this.bindEvents();
+            }
+
+            loadSettings() {
+                try {
+                    const saved = localStorage.getItem('mathMatch_settings');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        
+                        // Merge saved config
+                        this.config = { ...this.config, ...parsed };
+
+                        // Update UI - Player Count
+                        const playerRadio = document.querySelector(`input[name="playerCount"][value="${this.config.playerCount}"]`);
+                        if (playerRadio) playerRadio.checked = true;
+
+                        // Update UI - Adventure
+                        document.getElementById('optAdventure').checked = this.config.isAdventure;
+                        this.dom.adventureOption.style.display = this.config.playerCount === 1 ? 'flex' : 'none';
+
+                        // Update UI - Custom Bank
+                        this.dom.optCustom.checked = this.config.useCustomBank;
+                        if (this.config.useCustomBank) {
+                            this.dom.customFileArea.classList.add('active');
+                            // Also uncheck standards visually if custom is loaded true
+                            document.getElementById('optMult').checked = false;
+                            document.getElementById('optAddSub10').checked = false;
+                            document.getElementById('optAddSub100').checked = false;
+                            document.getElementById('optAddSub100Simple').checked = false;
+                        } else {
+                            // Update UI - Standard Options if NOT custom
+                            document.getElementById('optMult').checked = this.config.types.includes('mult');
+                            document.getElementById('optAddSub10').checked = this.config.types.includes('addsub10');
+                            document.getElementById('optAddSub100').checked = this.config.types.includes('addsub100');
+                            document.getElementById('optAddSub100Simple').checked = this.config.types.includes('addsub100_simple');
+                        }
+
+                        // Update UI - Appearance
+                        if (parsed.fontScale) {
+                            document.getElementById('optFontScale').value = parsed.fontScale;
+                            document.getElementById('fontScaleVal').textContent = parsed.fontScale + 'x';
+                            document.documentElement.style.setProperty('--tile-font-scale', parsed.fontScale);
+                        }
+                        if (parsed.fontWeight) {
+                            const weightRadio = document.querySelector(`input[name="optFontWeight"][value="${parsed.fontWeight}"]`);
+                            if (weightRadio) weightRadio.checked = true;
+                            document.documentElement.style.setProperty('--tile-font-weight', parsed.fontWeight);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to load settings", e);
+                }
+            }
+
+            renderLayout() {
+                const count = this.config.playerCount;
+                
+                if (count === 3) this.dom.body.classList.add('mode-3');
+                else this.dom.body.classList.remove('mode-3');
+
+                this.dom.statsContainer.innerHTML = '';
+                this.dom.gameContainer.innerHTML = '';
+                
+                if (this.config.isAdventure) {
+                    this.dom.levelBadge.style.display = 'block';
+                    this.dom.levelBadge.textContent = `第 ${this.state.adventure.level} 关`;
+                    this.dom.itemsBar.style.display = 'flex';
+                } else {
+                    this.dom.levelBadge.style.display = 'none';
+                    this.dom.itemsBar.style.display = 'none';
+                }
+
+                for (let i = 1; i <= count; i++) {
+                    const studentNum = this.state.startStudentIndex + i - 1;
+                    const targetHtml = this.config.isAdventure ? 
+                        `<span class="target-score">目标: ${this.state.adventure.targetScore}</span>` : '';
+
+                    const statsHtml = `
+                        <div class="player-stats player${i}">
+                            <div class="stats-header">
+                                <span class="player-name" id="player${i}Name">同学 ${studentNum}</span>
+                                ${targetHtml}
+                            </div>
+                            <div style="text-align: center;">
+                                <span class="player-score"><span id="score${i}">0</span>分</span>
+                            </div>
+                            <div class="stats-details">
+                                <div class="stat-item">连击: <span id="maxCombo${i}">0</span></div>
+                                <div class="stat-item">准确率: <span id="accuracy${i}">0%</span></div>
+                            </div>
+                            <div class="player-combo" id="combo${i}" style="text-align: center; height: 1.5em;"></div>
+                        </div>
+                    `;
+                    this.dom.statsContainer.insertAdjacentHTML('beforeend', statsHtml);
+
+                    const boardHtml = `
+                        <section class="player-area player${i}">
+                            <div class="game-board" id="board${i}"></div>
+                        </section>
+                    `;
+                    this.dom.gameContainer.insertAdjacentHTML('beforeend', boardHtml);
+                }
+                this.updateItemCounts();
+            }
+
+            createPlayerState() {
+                return { score: 0, matches: 0, attempts: 0, combo: 0, maxCombo: 0, selectedTile: null, nextRefillType: 'answers' };
+            }
+
+            bindEvents() {
+                this.dom.startBtn.addEventListener('click', () => {
+                    this.audio.resume();
+                    if (this.state.active) this.resetGame(true);
+                    else this.startGame();
+                });
+
+                this.dom.settingsBtn.addEventListener('click', () => this.dom.settingsModal.style.display = 'flex');
+                this.dom.saveSettingsBtn.addEventListener('click', () => this.saveSettings());
+                this.dom.settingsModal.addEventListener('click', (e) => {
+                    if (e.target === this.dom.settingsModal) this.dom.settingsModal.style.display = 'none';
+                });
+
+                // Close button logic
+                document.getElementById('closeSettingsBtn').addEventListener('click', () => this.dom.settingsModal.style.display = 'none');
+
+                document.getElementById('playerCountGroup').addEventListener('change', (e) => {
+                    if (e.target.value === '1') {
+                        this.dom.adventureOption.style.display = 'flex';
+                    } else {
+                        this.dom.adventureOption.style.display = 'none';
+                        document.getElementById('optAdventure').checked = false;
+                    }
+                });
+
+                const rangeInput = document.getElementById('optFontScale');
+                const rangeVal = document.getElementById('fontScaleVal');
+                rangeInput.addEventListener('input', (e) => {
+                    rangeVal.textContent = e.target.value + 'x';
+                });
+
+                // Mutually exclusive logic for Custom vs Standard options
+                const standardCheckboxes = [
+                    document.getElementById('optMult'),
+                    document.getElementById('optAddSub10'),
+                    document.getElementById('optAddSub100'),
+                    document.getElementById('optAddSub100Simple')
+                ];
+
+                this.dom.optCustom.addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        this.dom.customFileArea.classList.add('active');
+                        // Uncheck standard options
+                        standardCheckboxes.forEach(cb => cb.checked = false);
+                    } else {
+                        this.dom.customFileArea.classList.remove('active');
+                        // If unchecking custom and nothing else is checked, check default
+                        if (!standardCheckboxes.some(cb => cb.checked)) {
+                            document.getElementById('optMult').checked = true;
+                        }
+                    }
+                });
+
+                standardCheckboxes.forEach(cb => {
+                    cb.addEventListener('change', (e) => {
+                        if (e.target.checked && this.dom.optCustom.checked) {
+                            this.dom.optCustom.checked = false;
+                            this.dom.customFileArea.classList.remove('active');
+                        }
+                    });
+                });
+
+                // Real-time validation of textarea
+                this.dom.customQuestionText.addEventListener('input', (e) => {
+                    this.parseCustomText(e.target.value, false);
+                });
+
+                document.getElementById('btnFillMult').addEventListener('click', () => this.loadPresetToEditor('mult'));
+                document.getElementById('btnFill10').addEventListener('click', () => this.loadPresetToEditor('10'));
+                document.getElementById('btnFill100').addEventListener('click', () => this.loadPresetToEditor('100'));
+                
+                document.getElementById('btnExport').addEventListener('click', () => this.exportCustomQuestions());
+
+                document.getElementById('itemHint').addEventListener('click', () => this.useItem('hint'));
+                document.getElementById('itemTime').addEventListener('click', () => this.useItem('time'));
+                document.getElementById('itemShuffle').addEventListener('click', () => this.useItem('shuffle'));
+            }
+
+            handleFileUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = e.target.result;
+                    // Load into textarea
+                    this.dom.customQuestionText.value = text;
+                    // Trigger parse
+                    this.parseCustomText(text);
+                };
+                reader.readAsText(file);
+            }
+
+            parseCustomText(text, updateState = true) {
+                const lines = text.split(/\r\n|\n/);
+                const parsed = [];
+                const seen = new Set(); 
+
+                lines.forEach(line => {
+                    line = line.trim();
+                    if (!line) return;
+
+                    let question = line;
+                    let answer = null;
+                    
+                    if (line.includes('=')) {
+                        const parts = line.split('=');
+                        if (parts.length >= 2) {
+                            question = parts[0].trim();
+                            answer = parts[1].trim();
+                        }
+                    } else {
+                        try {
+                            if (/^[0-9+\-*/().\s]+$/.test(line)) {
+                                // eslint-disable-next-line no-eval
+                                const val = eval(line); 
+                                if (isFinite(val) && !isNaN(val)) {
+                                    answer = val.toString(); 
+                                    if (val % 1 !== 0) answer = val.toFixed(2).replace(/\.?0+$/, '');
+                                }
+                            }
+                        } catch (e) {}
+                    }
+
+                    if (question && answer && !seen.has(question)) {
+                        seen.add(question);
+                        parsed.push({ q: question, a: answer, type: 'custom' });
+                    }
+                });
+
+                if (updateState) {
+                    this.state.customQuestions = parsed;
+                }
+                
+                const statusEl = this.dom.customFileStatus;
+                if (parsed.length > 0) {
+                    statusEl.textContent = `✅ 有效题目: ${parsed.length} 道`;
+                    statusEl.style.color = '#27ae60';
+                } else {
+                    statusEl.textContent = `⚠️ 暂无有效题目`;
+                    statusEl.style.color = '#e67e22';
+                }
+                return parsed.length;
+            }
+
+            generatePresetContent(type) {
+                // 优化：使用数组 join，提高大数据量时的性能
+                let lines = [];
+                if (type === 'mult') {
+                    for (let i = 0; i <= 9; i++) {
+                        for (let j = 0; j <= 9; j++) {
+                            lines.push(`${i}×${j}=${i * j}`);
+                        }
+                    }
+                } else if (type === '10') {
+                    for (let i = 0; i <= 10; i++) {
+                        for (let j = 0; j <= 10 - i; j++) lines.push(`${i}+${j}=${i + j}`);
+                    }
+                    for (let i = 0; i <= 10; i++) {
+                        for (let j = 0; j <= i; j++) lines.push(`${i}-${j}=${i - j}`);
+                    }
+                } else if (type === '100') {
+                    for (let i = 0; i <= 100; i++) {
+                        for (let j = 0; j <= 100 - i; j++) lines.push(`${i}+${j}=${i + j}`);
+                    }
+                    for (let i = 0; i <= 100; i++) {
+                        for (let j = 0; j <= i; j++) lines.push(`${i}-${j}=${i - j}`);
+                    }
+                }
+                return lines.join('\n');
+            }
+
+            loadPresetToEditor(type) {
+                // 检查是否已有内容，避免误操作覆盖
+                if (this.dom.customQuestionText.value.trim() !== "") {
+                    if (!confirm("这将覆盖当前编辑器中的内容，确定吗？")) return;
+                }
+                
+                const content = this.generatePresetContent(type);
+                this.dom.customQuestionText.value = content;
+                this.parseCustomText(content); 
+            }
+
+            exportCustomQuestions() {
+                const content = this.dom.customQuestionText.value;
+                if (!content.trim()) {
+                    alert("编辑器内容为空！");
+                    return;
+                }
+                this.triggerDownload(content, "我的自定义题库.txt");
+            }
+
+            triggerDownload(content, filename) {
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            saveSettings() {
+                const useCustom = this.dom.optCustom.checked;
+                const customText = this.dom.customQuestionText.value;
+                
+                const mult = document.getElementById('optMult').checked;
+                const as10 = document.getElementById('optAddSub10').checked;
+                const as100 = document.getElementById('optAddSub100').checked;
+                const as100Simple = document.getElementById('optAddSub100Simple').checked;
+                
+                const playerCount = parseInt(document.querySelector('input[name="playerCount"]:checked').value);
+                const isAdventure = document.getElementById('optAdventure').checked && playerCount === 1;
+                
+                const fontScale = document.getElementById('optFontScale').value;
+                const fontWeight = document.querySelector('input[name="optFontWeight"]:checked').value;
+
+                const errorDiv = document.getElementById('settingsError');
+
+                if (useCustom) {
+                    this.parseCustomText(customText, true);
+                    if (this.state.customQuestions.length < 10) {
+                        errorDiv.textContent = "自定义题库题目太少(需至少10道)!";
+                        return;
+                    }
+                    localStorage.setItem('mathMatch_customQuestions', customText);
+                } else if (!mult && !as10 && !as100 && !as100Simple) {
+                    errorDiv.textContent = "请至少选择一种题目类型！";
+                    return;
+                }
+
+                document.documentElement.style.setProperty('--tile-font-scale', fontScale);
+                document.documentElement.style.setProperty('--tile-font-weight', fontWeight);
+
+                this.config.types = [];
+                if (mult) this.config.types.push('mult');
+                if (as10) this.config.types.push('addsub10');
+                if (as100) this.config.types.push('addsub100');
+                if (as100Simple) this.config.types.push('addsub100_simple');
+                
+                const layoutChanged = this.config.playerCount !== playerCount || 
+                                      this.config.isAdventure !== isAdventure ||
+                                      this.config.useCustomBank !== useCustom;
+
+                this.config.playerCount = playerCount;
+                this.config.isAdventure = isAdventure;
+                this.config.useCustomBank = useCustom;
+
+                // SAVE SETTINGS TO LOCAL STORAGE
+                const settingsToSave = {
+                    playerCount: this.config.playerCount,
+                    isAdventure: this.config.isAdventure,
+                    useCustomBank: this.config.useCustomBank,
+                    types: this.config.types,
+                    fontScale: fontScale,
+                    fontWeight: fontWeight
+                };
+                localStorage.setItem('mathMatch_settings', JSON.stringify(settingsToSave));
+
+                errorDiv.textContent = "";
+                this.dom.settingsModal.style.display = 'none';
+                
+                this.updateTheme();
+
+                if (layoutChanged || this.state.active) {
+                    if (isAdventure) this.state.adventure.level = 1;
+                    this.resetGame();
+                }
+            }
+
+            updateTheme() {
+                this.dom.body.classList.remove('theme-mult', 'theme-add10', 'theme-add100');
+                
+                if (this.config.useCustomBank) {
+                    this.dom.body.classList.add('theme-mult');
+                    return;
+                }
+
+                const types = this.config.types;
+                if (types.length === 1 && (types[0] === 'addsub100' || types[0] === 'addsub100_simple')) {
+                    this.dom.body.classList.add('theme-add100');
+                } 
+                else if (types.length === 1 && types[0] === 'addsub10') {
+                    this.dom.body.classList.add('theme-add10');
+                }
+                else {
+                    this.dom.body.classList.add('theme-mult');
+                }
+            }
+
+            initQuestionBank(difficultyMultiplier = 1) {
+                this.state.questionBank = [];
+                this.state.usedQuestions.clear();
+                
+                if (this.config.useCustomBank) {
+                    if (this.state.customQuestions.length > 0) {
+                        this.state.questionBank = [...this.state.customQuestions];
+                        this.state.questionDeck = [...this.state.questionBank];
+                        this.shuffle(this.state.questionDeck);
+                        return; 
+                    } else {
+                        alert("自定义题库为空，已切换回默认模式。");
+                        this.config.useCustomBank = false;
+                        this.dom.optCustom.checked = false;
+                    }
+                }
+
+                const types = this.config.types;
+                
+                if (types.includes('mult')) {
+                    const min = difficultyMultiplier > 1.4 ? 4 : 2;
+                    for (let i = min; i <= 9; i++) {
+                        for (let j = 2; j <= 9; j++) {
+                            this.state.questionBank.push({ q: `${i}×${j}`, a: i * j, type: 'mult' });
+                        }
+                    }
+                }
+
+                if (types.includes('addsub10')) {
+                    for (let i = 0; i <= 10; i++) {
+                        for (let j = 0; j <= 10 - i; j++) this.state.questionBank.push({ q: `${i}+${j}`, a: i + j, type: 'addsub10' });
+                    }
+                    for (let i = 0; i <= 10; i++) {
+                        for (let j = 0; j <= i; j++) this.state.questionBank.push({ q: `${i}-${j}`, a: i - j, type: 'addsub10' });
+                    }
+                }
+
+                if (types.includes('addsub100')) {
+                    const limit = difficultyMultiplier > 1.2 ? 100 : 50;
+                    const generated = new Set(); 
+                    let attempts = 0;
+                    while (this.state.questionBank.length < 150 && attempts < 1000) {
+                        attempts++;
+                        const isAdd = Math.random() > 0.5;
+                        let qStr, ans;
+                        
+                        if (isAdd) {
+                            if (limit < 4) continue; 
+                            let a = Math.floor(Math.random() * (limit - 4)) + 2;
+                            let maxB = limit - a;
+                            if (maxB < 2) continue;
+                            let b = Math.floor(Math.random() * (maxB - 2 + 1)) + 2;
+                            qStr = `${a}+${b}`; ans = a + b;
+                        } else {
+                            let a = Math.floor(Math.random() * (limit - 4)) + 4; 
+                            let b = Math.floor(Math.random() * (a - 2 - 2 + 1)) + 2;
+                            qStr = `${a}-${b}`; ans = a - b;
+                        }
+                        
+                        if (!generated.has(qStr)) {
+                            generated.add(qStr);
+                            this.state.questionBank.push({ q: qStr, a: ans, type: 'addsub100' });
+                        }
+                    }
+                }
+
+                if (types.includes('addsub100_simple')) {
+                    const generated = new Set();
+                    let attempts = 0;
+                    while (generated.size < 100 && attempts < 2000) {
+                        attempts++;
+                        const isAdd = Math.random() > 0.5;
+                        let qStr, ans;
+
+                        if (isAdd) {
+                            let a = Math.floor(Math.random() * 96) + 2; 
+                            let b = Math.floor(Math.random() * (100 - a - 2)) + 2; 
+                            if (b < 2) continue;
+                            if (a + b > 100) continue;
+                            if ((a % 10) + (b % 10) > 9) continue;
+                            qStr = `${a}+${b}`; ans = a + b;
+                        } else {
+                            let a = Math.floor(Math.random() * 96) + 4; 
+                            let b = Math.floor(Math.random() * (a - 2)) + 2; 
+                            if (b < 2) continue;
+                            if ((a % 10) < (b % 10)) continue; 
+                            qStr = `${a}-${b}`; ans = a - b;
+                        }
+
+                        if (!generated.has(qStr)) {
+                            generated.add(qStr);
+                            this.state.questionBank.push({ q: qStr, a: ans, type: 'addsub100' }); 
+                        }
+                    }
+                }
+                
+                this.state.questionDeck = [...this.state.questionBank];
+                this.shuffle(this.state.questionDeck);
+            }
+
+            getFromBank(filterFn = null, excludeValues = []) {
+                // Filter function to check if question is valid
+                const isValid = (item) => {
+                    return item && 
+                           (!filterFn || filterFn(item)) && 
+                           !excludeValues.map(String).includes(String(item.a)) &&
+                           !this.state.usedQuestions.has(item.q);
+                };
+
+                // Try to find a valid question in the deck
+                let index = this.state.questionDeck.findIndex(isValid);
+                
+                // If no valid question in deck, refill the deck with unused questions
+                if (index === -1) {
+                    // Get all unused questions from the bank
+                    const unusedQuestions = this.state.questionBank.filter(item => !this.state.usedQuestions.has(item.q));
+                    
+                    // If we have unused questions, use them
+                    if (unusedQuestions.length > 0) {
+                        this.state.questionDeck = [...unusedQuestions];
+                        this.shuffle(this.state.questionDeck);
+                        index = this.state.questionDeck.findIndex(isValid);
+                    } else {
+                        // All questions have been used, reset the used set and start over
+                        this.state.usedQuestions.clear();
+                        this.state.questionDeck = [...this.state.questionBank];
+                        this.shuffle(this.state.questionDeck);
+                        index = this.state.questionDeck.findIndex(isValid);
+                    }
+                }
+
+                if (index !== -1) {
+                    const candidate = this.state.questionDeck[index];
+                    this.state.questionDeck.splice(index, 1);
+                    this.state.usedQuestions.add(candidate.q);
+                    return candidate;
+                }
+                return null;
+            }
+
+            // ... existing methods ...
+            startGame() {
+                if (this.state.active) return;
+                
+                if (this.config.isAdventure) {
+                    const cfg = this.levelConfig[this.state.adventure.level];
+                    this.state.adventure.targetScore = cfg.target;
+                    if (this.state.adventure.level === 1) {
+                         this.state.adventure.items = { ...cfg.items };
+                    } else {
+                         this.state.adventure.items.hint += cfg.items.hint;
+                         this.state.adventure.items.time += cfg.items.time;
+                         this.state.adventure.items.shuffle += cfg.items.shuffle;
+                    }
+                    this.config.duration = cfg.time;
+                    this.initQuestionBank(cfg.diffMod);
+                } else {
+                    // 如果不是闯关模式，直接初始化题库（会检测是否使用自定义题库）
+                    this.initQuestionBank(1);
+                    this.config.duration = 60;
+                }
+
+                this.renderLayout(); 
+                this.updateTheme(); 
+
+                this.audio.playGameStart();
+                this.state.active = true;
+                this.state.timeLeft = this.config.duration;
+                this.dom.startBtn.textContent = '重置';
+                this.dom.startBtn.classList.replace('btn-primary', 'btn-secondary');
+
+                this.state.players = {};
+                for (let i = 1; i <= this.config.playerCount; i++) {
+                    this.state.players[i] = this.createPlayerState();
+                    this.updateStats(i);
+                    this.initBoard(i);
+                }
+
+                this.dom.timeLeft.textContent = this.state.timeLeft;
+                this.dom.timeLeft.style.color = '#e74c3c';
+                clearInterval(this.state.timerId);
+                this.state.timerId = setInterval(() => this.tick(), 1000);
+            }
+
+            resetGame(restartImmediately = false) {
+                this.state.active = false;
+                clearInterval(this.state.timerId);
+                if (restartImmediately) {
+                    this.startGame();
+                } else {
+                    this.dom.startBtn.textContent = '开始';
+                    this.dom.startBtn.classList.replace('btn-secondary', 'btn-primary');
+                }
+            }
+
+            tick() {
+                this.state.timeLeft--;
+                this.dom.timeLeft.textContent = this.state.timeLeft;
+                if (this.state.timeLeft <= 10) {
+                     this.dom.timeLeft.style.color = this.state.timeLeft % 2 === 0 ? '#c0392b' : '#f1c40f';
+                }
+                if (this.state.timeLeft <= 0) {
+                    this.endGame();
+                }
+            }
+
+            useItem(type) {
+                if (!this.state.active || !this.config.isAdventure) return;
+                if (this.state.adventure.items[type] <= 0) return;
+
+                const player = this.state.players[1];
+                const boardEl = document.getElementById('board1');
+                if (!boardEl) return;
+
+                if (type === 'hint') {
+                    const tiles = Array.from(boardEl.children).filter(t => !t.classList.contains('matched'));
+                    let found = false;
+                    for (let i=0; i<tiles.length; i++) {
+                        for (let j=i+1; j<tiles.length; j++) {
+                            if (String(tiles[i].dataset.val) === String(tiles[j].dataset.val) && 
+                                tiles[i].dataset.type !== tiles[j].dataset.type) {
+                                tiles[i].classList.add('hint-highlight');
+                                tiles[j].classList.add('hint-highlight');
+                                setTimeout(() => {
+                                    tiles[i].classList.remove('hint-highlight');
+                                    tiles[j].classList.remove('hint-highlight');
+                                }, 1500);
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (found) break;
+                    }
+                    if (!found) return;
+                } else if (type === 'time') {
+                    this.state.timeLeft += 15;
+                    this.dom.timeLeft.textContent = this.state.timeLeft;
+                    const timer = document.querySelector('.timer');
+                    timer.style.color = '#2ecc71';
+                    setTimeout(() => timer.style.color = '#e74c3c', 500);
+                } else if (type === 'shuffle') {
+                    const tiles = Array.from(boardEl.children);
+                    const data = tiles.map(t => ({
+                        val: t.dataset.val, type: t.dataset.type, text: t.textContent, 
+                        class: t.className, matched: t.classList.contains('matched')
+                    }));
+                    this.shuffle(data);
+                    tiles.forEach((t, i) => {
+                        t.className = data[i].class;
+                        t.dataset.val = data[i].val;
+                        t.dataset.type = data[i].type;
+                        t.textContent = data[i].text;
+                        t.classList.remove('selected');
+                    });
+                    player.selectedTile = null;
+                }
+
+                this.audio.playPowerup();
+                this.state.adventure.items[type]--;
+                this.updateItemCounts();
+            }
+
+            updateItemCounts() {
+                if (!this.config.isAdventure) return;
+                document.getElementById('countHint').textContent = this.state.adventure.items.hint;
+                document.getElementById('countTime').textContent = this.state.adventure.items.time;
+                document.getElementById('countShuffle').textContent = this.state.adventure.items.shuffle;
+                document.getElementById('itemHint').disabled = this.state.adventure.items.hint <= 0;
+                document.getElementById('itemTime').disabled = this.state.adventure.items.time <= 0;
+                document.getElementById('itemShuffle').disabled = this.state.adventure.items.shuffle <= 0;
+            }
+
+            initBoard(playerNum) {
+                const boardEl = document.getElementById(`board${playerNum}`);
+                if (!boardEl) return;
+                boardEl.innerHTML = '';
+                const player = this.state.players[playerNum];
+                
+                const pairsCount = 6;
+                const extraCount = 3;
+                let tiles = [];
+                let usedValues = [];
+
+                for (let i = 0; i < pairsCount; i++) {
+                    const item = this.getFromBank(null, usedValues);
+                    if (item) {
+                        tiles.push({ type: 'question', text: item.q, val: item.a });
+                        tiles.push({ type: 'answer', text: item.a, val: item.a });
+                        usedValues.push(item.a);
+                    }
+                }
+
+                const existingVals = tiles.filter(t => t.type === 'answer').map(t => t.val);
+                for (let i = 0; i < extraCount; i++) {
+                    const targetVal = existingVals[Math.floor(Math.random() * existingVals.length)];
+                    let item = this.getFromBank(x => String(x.a) === String(targetVal));
+                    if (item) {
+                        tiles.push({ type: 'question', text: item.q, val: item.a });
+                    } else {
+                        // If no more unused questions for this value, get any question from the bank
+                        // even if it's already used
+                        const allQuestionsForVal = this.state.questionBank.filter(x => String(x.a) === String(targetVal));
+                        if (allQuestionsForVal.length > 0) {
+                            // Use a random question from all questions for this value
+                            item = allQuestionsForVal[Math.floor(Math.random() * allQuestionsForVal.length)];
+                            tiles.push({ type: 'question', text: item.q, val: item.a });
+                        } else {
+                            // If no questions for this value, use a random question from the bank
+                            const randomQuestion = this.state.questionBank[Math.floor(Math.random() * this.state.questionBank.length)];
+                            tiles.push({ type: 'question', text: randomQuestion.q, val: randomQuestion.a });
+                        }
+                    }
+                }
+
+                this.shuffle(tiles);
+
+                tiles.forEach(data => {
+                    const tile = document.createElement('div');
+                    tile.className = `tile ${data.type}`;
+                    if (this.config.useCustomBank) tile.classList.add('custom');
+                    if (this.config.types.includes('addsub100') || this.config.types.includes('addsub100_simple')) {
+                        tile.classList.add('addsub100');
+                    }
+                    tile.textContent = data.text;
+                    tile.dataset.val = data.val;
+                    tile.dataset.type = data.type;
+                    tile.addEventListener('click', () => this.handleTileClick(playerNum, tile));
+                    boardEl.appendChild(tile);
+                });
+            }
+
+            handleTileClick(pNum, tile) {
+                if (!this.state.active) return;
+                if (tile.classList.contains('matched') || tile.classList.contains('wrong')) return;
+
+                this.audio.resume();
+                this.audio.playClick();
+
+                const player = this.state.players[pNum];
+
+                if (tile === player.selectedTile) {
+                    tile.classList.remove('selected');
+                    player.selectedTile = null;
+                    return;
+                }
+
+                if (!player.selectedTile) {
+                    tile.classList.add('selected');
+                    player.selectedTile = tile;
+                } else {
+                    this.checkMatch(pNum, player.selectedTile, tile);
+                }
+            }
+
+            checkMatch(pNum, t1, t2) {
+                const player = this.state.players[pNum];
+                player.attempts++;
+
+                const val1 = t1.dataset.val;
+                const val2 = t2.dataset.val;
+                const type1 = t1.dataset.type;
+                const type2 = t2.dataset.type;
+
+                const isMatch = (String(val1) === String(val2)) && (type1 !== type2);
+
+                if (isMatch) {
+                    this.handleSuccess(pNum, t1, t2);
+                } else {
+                    this.handleFail(pNum, t1, t2);
+                }
+                player.selectedTile = null;
+            }
+
+            handleSuccess(pNum, t1, t2) {
+                const player = this.state.players[pNum];
+                player.matches++;
+                player.combo++;
+                if (player.combo > player.maxCombo) player.maxCombo = player.combo;
+                
+                const point = 10 + (player.combo - 1) * 5;
+                player.score += point;
+
+                t1.classList.remove('selected'); t2.classList.remove('selected');
+                t1.classList.add('matched'); t2.classList.add('matched');
+                t1.classList.remove('hint-highlight'); t2.classList.remove('hint-highlight');
+
+                this.showScorePopup(t2, `+${point}`);
+
+                if (player.combo >= 2) this.audio.playCombo();
+                else this.audio.playMatch();
+
+                this.updateStats(pNum);
+
+                if (this.config.isAdventure && player.score >= this.state.adventure.targetScore) {
+                    setTimeout(() => this.endGame(true), 300);
+                    return;
+                }
+
+                setTimeout(() => {
+                    if (this.state.active) this.refillTilesStrictCycle(pNum, t1, t2);
+                }, 500);
+            }
+
+            refillTilesStrictCycle(pNum, t1, t2) {
+                const player = this.state.players[pNum];
+                const boardEl = document.getElementById(`board${pNum}`);
+                const remainingTiles = Array.from(boardEl.children).filter(t => !t.classList.contains('matched'));
+                
+                const mapValCounts = {}; 
+                const activeValues = new Set(); 
+
+                remainingTiles.forEach(t => {
+                    const v = t.dataset.val; 
+                    activeValues.add(v);
+                    if (!mapValCounts[v]) mapValCounts[v] = { q: 0, a: 0 };
+                    if (t.dataset.type === 'question') mapValCounts[v].q++;
+                    else mapValCounts[v].a++;
+                });
+
+                let itemsToFill = [];
+                const targetType = player.nextRefillType === 'answers' ? 'answer' : 'question';
+                
+                for (let i = 0; i < 2; i++) {
+                    let candidateVal = null;
+                    let foundLonely = false;
+
+                    for (const [val, counts] of Object.entries(mapValCounts)) {
+                        if (targetType === 'answer') {
+                            if (counts.q > counts.a) {
+                                candidateVal = val; foundLonely = true; mapValCounts[val].a++; break;
+                            }
+                        } else {
+                            if (counts.a > counts.q) {
+                                candidateVal = val; foundLonely = true; mapValCounts[val].q++; break;
+                            }
+                        }
+                    }
+
+                    if (!foundLonely) {
+                        const possibleExistingVals = [];
+                        for (const [val, counts] of Object.entries(mapValCounts)) {
+                            if (targetType === 'answer' && counts.q > 0) possibleExistingVals.push(val);
+                            if (targetType === 'question' && counts.a > 0) possibleExistingVals.push(val);
+                        }
+                        
+                        const useExisting = Math.random() > 0.5;
+                        
+                        if (useExisting && possibleExistingVals.length > 0) {
+                            candidateVal = possibleExistingVals[Math.floor(Math.random() * possibleExistingVals.length)];
+                        } else {
+                            const item = this.getFromBank(null, Array.from(activeValues));
+                            if (item) {
+                                candidateVal = item.a;
+                            } else if (possibleExistingVals.length > 0) {
+                                candidateVal = possibleExistingVals[0];
+                            } else {
+                                // If no possible existing values, use a random value from the bank
+                                const randomQuestion = this.state.questionBank[Math.floor(Math.random() * this.state.questionBank.length)];
+                                candidateVal = randomQuestion.a;
+                            }
+                        }
+                    }
+
+                    if (targetType === 'answer') {
+                        const displayVal = isNaN(Number(candidateVal)) ? candidateVal : Number(candidateVal);
+                        itemsToFill.push({ type: 'answer', text: displayVal, val: candidateVal });
+                    } else {
+                        let qObj = this.getFromBank(x => String(x.a) === String(candidateVal));
+                        if (!qObj) {
+                            // If no more unused questions for this value, get any question from the bank
+                            // even if it's already used
+                            const allQuestionsForVal = this.state.questionBank.filter(x => String(x.a) === String(candidateVal));
+                            if (allQuestionsForVal.length > 0) {
+                                // Use a random question from all questions for this value
+                                qObj = allQuestionsForVal[Math.floor(Math.random() * allQuestionsForVal.length)];
+                            } else {
+                                // If no questions for this value, use a random question from the bank
+                                qObj = this.state.questionBank[Math.floor(Math.random() * this.state.questionBank.length)];
+                            }
+                        }
+                        itemsToFill.push({ type: 'question', text: qObj.q, val: qObj.a });
+                    }
+                }
+
+                player.nextRefillType = player.nextRefillType === 'answers' ? 'questions' : 'answers';
+
+                [t1, t2].forEach((el, idx) => {
+                    const data = itemsToFill[idx];
+                    el.className = `tile ${data.type}`;
+                    if (this.config.useCustomBank) el.classList.add('custom');
+                    if (this.config.types.includes('addsub100') || this.config.types.includes('addsub100_simple')) {
+                        el.classList.add('addsub100');
+                    }
+                    
+                    el.textContent = data.text;
+                    el.dataset.val = data.val;
+                    el.dataset.type = data.type;
+                    el.classList.remove('matched', 'hint-highlight');
+                    el.style.opacity = '0';
+                    setTimeout(() => el.style.opacity = '1', 50);
+                });
+            }
+
+            handleFail(pNum, t1, t2) {
+                const player = this.state.players[pNum];
+                player.combo = 0;
+                this.audio.playWrong();
+                t1.classList.remove('selected'); t2.classList.remove('selected');
+                t1.classList.add('wrong'); t2.classList.add('wrong');
+                setTimeout(() => { t1.classList.remove('wrong'); t2.classList.remove('wrong'); }, 400);
+                this.updateStats(pNum);
+            }
+
+            showScorePopup(el, text) {
+                const pop = document.createElement('div');
+                pop.className = 'score-popup'; pop.textContent = text;
+                const rect = el.getBoundingClientRect();
+                pop.style.left = (rect.left + rect.width/2 - 20) + 'px';
+                pop.style.top = (rect.top) + 'px';
+                document.body.appendChild(pop);
+                setTimeout(() => pop.remove(), 800);
+            }
+
+            updateStats(pNum) {
+                const p = this.state.players[pNum];
+                document.getElementById(`score${pNum}`).textContent = p.score;
+                document.getElementById(`maxCombo${pNum}`).textContent = p.maxCombo;
+                document.getElementById(`combo${pNum}`).textContent = p.combo > 1 ? `🔥 ${p.combo}连击!` : '';
+                const acc = p.attempts === 0 ? 0 : Math.round((p.matches / p.attempts) * 100);
+                document.getElementById(`accuracy${pNum}`).textContent = acc + '%';
+            }
+
+            endGame(isLevelWin = false) {
+                this.state.active = false;
+                clearInterval(this.state.timerId);
+                
+                this.dom.finalScoresContainer.innerHTML = '';
+                this.dom.adventureSummary.style.display = 'none';
+                this.dom.nextLevelBtn.style.display = 'none';
+                this.dom.nextGroupBtn.style.display = 'none';
+
+                let wText = '';
+                
+                if (this.config.isAdventure) {
+                    const p1 = this.state.players[1];
+                    const target = this.state.adventure.targetScore;
+                    const level = this.state.adventure.level;
+                    
+                    if (isLevelWin) {
+                        this.audio.playWin();
+                        if (level < 5) {
+                            wText = `🎉 恭喜通过第 ${level} 关!`;
+                            this.dom.nextLevelBtn.style.display = 'block';
+                        } else {
+                            wText = `🏆 恭喜通关所有关卡!`;
+                            this.dom.adventureSummary.textContent = "你真是个数学小天才！";
+                            this.dom.adventureSummary.style.display = 'block';
+                            this.dom.nextGroupBtn.style.display = 'block';
+                        }
+                    } else {
+                        this.audio.playGameOver();
+                        wText = '😢 闯关失败';
+                        this.dom.adventureSummary.innerHTML = `得分: ${p1.score} / 目标: ${target}<br>不要气馁，再试一次！`;
+                        this.dom.adventureSummary.style.display = 'block';
+                    }
+                    
+                    const html = `
+                        <div class="final-score-item p1">
+                            <h3>本关战绩</h3>
+                            <div style="font-size: 2.5em; font-weight: bold; margin: 10px 0;">${p1.score}</div>
+                            <div>目标: <span>${target}</span></div>
+                        </div>
+                    `;
+                    this.dom.finalScoresContainer.insertAdjacentHTML('beforeend', html);
+
+                } else {
+                    this.audio.playGameOver();
+                    this.dom.nextGroupBtn.style.display = 'block';
+                    let maxScore = -1;
+                    const playersList = [];
+                    for (let i = 1; i <= this.config.playerCount; i++) {
+                        const p = this.state.players[i];
+                        const name = document.getElementById(`player${i}Name`).textContent;
+                        if (p.score > maxScore) maxScore = p.score;
+                        playersList.push({ ...p, name, id: i });
+                        const html = `
+                            <div class="final-score-item p${i}">
+                                <h3>${name}</h3>
+                                <div style="font-size: 2.5em; font-weight: bold; margin: 10px 0;">${p.score}</div>
+                                <div>消除: <span>${p.matches}</span></div>
+                            </div>
+                        `;
+                        this.dom.finalScoresContainer.insertAdjacentHTML('beforeend', html);
+                    }
+                    
+                    if (this.config.playerCount === 1) {
+                        wText = `🎉 最终得分: ${playersList[0].score}`;
+                    } else {
+                        const winners = playersList.filter(p => p.score === maxScore && maxScore > 0);
+                        if (winners.length === 0) wText = '😴 0分平局!';
+                        else if (winners.length === 1) { wText = `🏆 ${winners[0].name} 获胜!`; this.audio.playWin(); }
+                        else wText = '🤝 平局!';
+                    }
+                }
+
+                this.dom.winnerText.textContent = wText;
+                this.dom.gameOverModal.style.display = 'flex';
+            }
+
+            nextLevel() {
+                this.state.adventure.level++;
+                this.dom.gameOverModal.style.display = 'none';
+                this.startGame();
+            }
+
+            nextGroup() {
+                if (this.config.isAdventure) {
+                    this.state.adventure.level = 1;
+                } else {
+                    this.state.startStudentIndex += this.config.playerCount;
+                }
+                this.dom.gameOverModal.style.display = 'none';
+                this.renderLayout();
+                this.resetGame();
+            }
+            
+            closeResults() {
+                 this.dom.gameOverModal.style.display = 'none';
+                 this.resetGame();
+            }
+
+            shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+        }
+
+        const game = new MatchGame();
+        window.game = game; // 确保全局可访问，以防万一
+    </script>
+</body>
+</html>
